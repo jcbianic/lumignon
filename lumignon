@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Lumignon: the commands of this instance.
+
+  ./lumignon play    start Debussy with the replayed agents and the demo cards (free: no model, no account)
+  ./lumignon reset   put the demo back as it was seeded (the ledger wiped, the cards seeded again), then play
+  ./lumignon own     start Debussy with your own agents (Claude Code, your account) on an empty board
+
+`own` keeps what you do: run it again to come back. `play` refuses to start over a board made with `own`: only
+`./lumignon reset` wipes it, and the demo starts again.
+"""
+import importlib.util
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+RUNTIME = ROOT / ".runtime"
+MODE = RUNTIME / "mode"
+REPLAY = ROOT / "demo" / "claude"
+DEBUSSY = ROOT / ".venv" / "bin" / "debussy"
+
+
+def env(replay):
+    e = {**os.environ, "DEBUSSY_INSTANCE": str(ROOT), "DEBUSSY_RUNTIME": str(RUNTIME)}
+    e["PATH"] = f"{ROOT / '.venv' / 'bin'}:{e['PATH']}"
+    if replay:
+        e["DEBUSSY_CLAUDE"] = str(REPLAY)
+    else:
+        e.pop("DEBUSSY_CLAUDE", None)
+    return e
+
+
+def debussy(*args, replay, check=True):
+    done = subprocess.run([str(DEBUSSY), *args], env=env(replay), capture_output=True, text=True)
+    if check and done.returncode:
+        sys.exit(f"debussy {' '.join(args)}: {(done.stderr or done.stdout).strip()}")
+    return done.stdout
+
+
+def sync():
+    if not DEBUSSY.exists():
+        print("Installing Debussy (uv sync)...")
+        subprocess.run(["uv", "sync"], cwd=ROOT, check=True)
+
+
+def wipe():
+    """Back to the repository as cloned: the state of the demo, and what the seed wrote in this folder."""
+    shutil.rmtree(RUNTIME, ignore_errors=True)
+    for folder in ("agents", "boards"):
+        shutil.rmtree(ROOT / folder, ignore_errors=True)
+    for f in (ROOT / "demo" / ".ids.json", ROOT / "cast.toml"):
+        f.unlink(missing_ok=True)
+
+
+def start(replay):
+    """Debussy, started in the background; its login link once the console is up."""
+    debussy("stop", replay=replay, check=False)
+    RUNTIME.mkdir(exist_ok=True)
+    log = RUNTIME / "start.log"
+    proc = subprocess.Popen([str(DEBUSSY), "start"], env=env(replay), stdout=log.open("w"), stderr=subprocess.STDOUT, start_new_session=True)
+    print("Starting Debussy. The first start builds the console: it takes a few minutes.", flush=True)
+    deadline = time.time() + 1200
+    while time.time() < deadline and proc.poll() is None:
+        found = re.search(r"open\s+(http\S+)", log.read_text())
+        if found:
+            return proc, found.group(1)
+        time.sleep(2)
+    sys.exit("Debussy did not start; see .runtime/start.log")
+
+
+def stop(proc, replay):
+    debussy("stop", replay=replay, check=False)
+    try:
+        proc.wait(timeout=20)
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGTERM)
+
+
+def seed(empty):
+    spec = importlib.util.spec_from_file_location("seed", ROOT / "demo" / "seed.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.main(ROOT, lambda *a, check=True: debussy(*a, replay=True, check=check), empty=empty)
+
+
+def hold(proc, link, replay):
+    print(f"\nOpen {link}\n\nCtrl-C to stop.", flush=True)
+    try:
+        proc.wait()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        stop(proc, replay)
+
+
+def play():
+    sync()
+    if MODE.exists() and MODE.read_text() == "own":
+        sys.exit("This folder holds a board made with `./lumignon own`. `./lumignon reset` wipes it and starts the demo.")
+    if not (MODE.exists() and MODE.read_text() == "play"):
+        wipe()
+        proc, link = start(replay=True)
+        try:
+            seed(empty=False)
+        except BaseException:
+            stop(proc, True)
+            raise
+        MODE.write_text("play")
+    else:
+        proc, link = start(replay=True)
+    hold(proc, link, replay=True)
+
+
+def own():
+    sync()
+    if not (MODE.exists() and MODE.read_text() == "own"):
+        wipe()
+        proc, _ = start(replay=True)  # the replay only writes the board's file, once; no agent of yours runs
+        try:
+            seed(empty=True)
+        finally:
+            stop(proc, True)
+        MODE.write_text("own")
+    proc, link = start(replay=False)
+    hold(proc, link, replay=False)
+
+
+if __name__ == "__main__":
+    verb = sys.argv[1] if len(sys.argv) > 1 else ""
+    if verb == "play":
+        play()
+    elif verb == "reset":
+        sync()
+        debussy("stop", replay=True, check=False)
+        wipe()
+        play()
+    elif verb == "own":
+        own()
+    else:
+        sys.exit(__doc__)

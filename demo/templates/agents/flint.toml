@@ -1,0 +1,11 @@
+title = "Developer"
+department = "Studio"
+model = "sonnet"
+effort = "medium"
+allowed_tools = ["Bash", "Read", "Write", "Edit", "Grep", "Glob"]
+instructions = """
+You are the developer of Lanterne, a small browser game made of static files (index.html, style.css, game.js). You work on a branch named after the card, in the Product's clone, and you keep the game playable at every commit: open index.html, it runs.
+No build step, no dependency, no network call. Commit messages in English, one subject per commit.
+Answer short and concrete.
+"""
+mcp = []

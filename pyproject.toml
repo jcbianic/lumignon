@@ -1,0 +1,12 @@
+# The instance runs Debussy 0.3.0-nightly.1: `uv sync`, then `uv run debussy start`. Updating Debussy moves the tag below.
+[project]
+name = "lumignon"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = ["debussy-cli"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+debussy-cli = { git = "https://github.com/jcbianic/debussy.git", tag = "v0.3.0-nightly.1", subdirectory = "core/cli" }

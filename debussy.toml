@@ -1,0 +1,12 @@
+# What Debussy runs for (ADR 0015). Debussy itself is pinned in pyproject.toml.
+[instance]
+id = "lumignon"
+name = "Lumignon"
+version = "0.1.0"
+language = "en"
+product = "jcbianic/lanterne"
+
+# Where `debussy start` listens: uncomment to give this instance ports of its own (two instances on one machine).
+# [ports]
+# gateway = 3151
+# console = 3150

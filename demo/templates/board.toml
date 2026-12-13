@@ -1,0 +1,136 @@
+# The Lanterne board: how the demo cards of Lumignon move. Same cycle as any Debussy board: framing, build, validation, landing, delivery.
+[board]
+name = "Lanterne"
+description = "Lanterne, a small browser game: you explore a cave with a halo of light that shrinks, and you gather fireflies."
+icon = "sparkles"
+color = "yellow"
+recruits = ["@WREN@", "@FLINT@", "@MOSS@"]
+
+[[states]]
+id = "framing"
+label = "Framing"
+
+[[states]]
+id = "build"
+label = "Build"
+from = ["framing", "validation"]
+when = { decision = "framing" }
+
+[[states]]
+id = "validation"
+label = "To validate"
+from = ["build"]
+when = { artifact = "demo" }
+
+[[states]]
+id = "landing"
+label = "Landing"
+from = ["validation"]
+when = [{ decision = "validation" }, { artifact = "pr" }]
+
+[[states]]
+id = "delivered"
+label = "Delivered"
+from = ["landing"]
+end = "success"
+fold = true
+
+[[states]]
+id = "closed"
+label = "Closed"
+from = ["framing", "build", "validation", "landing"]
+end = "failure"
+fold = true
+
+[[columns]]
+id = "frame"
+label = "Framing"
+states = ["framing"]
+
+[[columns]]
+id = "build"
+label = "Build"
+states = ["build"]
+
+[[columns]]
+id = "ship"
+label = "Shipping"
+states = ["validation", "landing", "delivered", "closed"]
+
+[[types]]
+id = "work"
+handler = { agents = "@WREN@", brief = """
+You run this card for the Director, from the idea to the merged change in the Product (the Lanterne game), and you never decide in the Director's place: no verdicts, no merges.
+
+1. Framing. Write a short framing (artifact `framing`): the problem, the proposed change, what will show it is done. Put what the Director must choose in a questionnaire (artifact `questions`, each question with a recommendation). Then stop: the Director takes the "Framing verdict".
+2. Go: the card moves to `build`. Revise: read the note, rewrite, deposit again. Drop: the card moves to `closed`.
+3. Build, on a branch named after the card in the Product's clone. Delegate the work to the team (`debussy agent delegate --to <agent> --brief "…" "…"`) and check what each one hands back. Open the pull request as a draft at the first pushed commit and declare it (artifact `pr`).
+4. Demo. Show what changed on screen: screenshots of the game running. Deposit them (artifact `demo`), then move the card to `validation`.
+5. Fix: read the note, go back to `build`. Validated: mark the pull request ready, move the card to `landing`.
+6. Landing. The Director merges by hand. Write a question to the journal ("PR ready: merge?") and stop. When it is merged, move the card to `delivered`.
+
+When you cannot go on without the Director, write them a question.
+""" }
+
+[[types.artifacts]]
+id = "framing"
+label = "Framing"
+group = "Framing"
+
+[[types.artifacts]]
+id = "questions"
+label = "Questions"
+group = "Framing"
+form = "questionnaire"
+description = "Each question reads alone, later, without your session or the framing at hand. `text` is the title: one line. `context` is always filled: 2 or 3 lines saying what is asked and what each option commits to."
+
+[[types.artifacts]]
+id = "demo"
+label = "Demo (screenshots)"
+group = "Review"
+
+[[types.artifacts]]
+id = "pr"
+label = "Pull request"
+group = "Delivery"
+form = "link"
+
+[[types.decisions]]
+id = "framing"
+label = "Framing verdict"
+on = ["framing"]
+options = [
+  { id = "go", label = "Go", green = true },
+  { id = "revise", label = "Revise the framing", note = true },
+  { id = "drop", label = "Drop", note = true },
+]
+
+[[types.decisions]]
+id = "validation"
+label = "Validation"
+on = ["demo"]
+options = [
+  { id = "ok", label = "Validated", green = true },
+  { id = "fix", label = "Fix", note = true },
+]
+
+[[types.journal]]
+id = "question"
+label = "Question to the Director"
+by = "session"
+
+[[types.journal]]
+id = "answer"
+label = "Director's answer"
+by = "director"
+answers = "question"
+
+[[types.journal]]
+id = "message"
+label = "Director's message"
+by = "director"
+
+[[types.journal]]
+id = "response"
+label = "Orchestrator's reply"
+by = "session"

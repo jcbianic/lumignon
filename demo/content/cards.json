@@ -1,0 +1,160 @@
+[
+  {
+    "slug": "cave-map",
+    "end": "delivered",
+    "title": "Draw the cave map",
+    "brief": "The cave is drawn at random for each game, and the player walks in it.",
+    "framing": "# Draw the cave map\n\n## Problem\nLanterne has a title screen and nothing else: there is no cave to explore.\n\n## Proposed change\nDraw a cave on a canvas, different for each game, with walls the player cannot cross. One lantern, moved with the arrow keys, WASD or a touch.\n\n## What will show it is done\n- Two games in a row do not draw the same cave.\n- The lantern stops at a wall, on a phone as on a desktop.\n",
+    "question": {
+      "id": "size",
+      "text": "How big is the first cave?",
+      "context": "A small cave reads at a glance and fits a phone. A large one needs scrolling and makes the next cards (the light, the fireflies) harder to judge. The size can change later.",
+      "recommend": "small",
+      "why": "Small first: the light and the fireflies are judged against it.",
+      "options": [
+        [
+          "small",
+          "Small, one screen"
+        ],
+        [
+          "large",
+          "Large, scrolling"
+        ]
+      ]
+    },
+    "answer": "small",
+    "build": [
+      "Flint draws the cave with random walls and checks that both ends connect.",
+      "Moss checks the walls read in the dark, on desktop and on a phone."
+    ],
+    "shots": [
+      [
+        "cave-map-1.png",
+        "cave",
+        "A random cave, the lantern at its entrance"
+      ]
+    ],
+    "pr_title": "Draw the cave map",
+    "landing": "Pull request ready: merge?",
+    "commit": "9780534"
+  },
+  {
+    "slug": "halo",
+    "end": "delivered",
+    "title": "Shrink the halo as the oil burns",
+    "brief": "The light around the lantern shrinks while the oil burns; when it is out, the game ends.",
+    "framing": "# Shrink the halo as the oil burns\n\n## Problem\nThe cave is fully lit, so nothing is at stake.\n\n## Proposed change\nThe cave is dark except for a halo around the lantern. The halo shrinks as the oil burns. When the halo is gone, the game ends.\n\n## What will show it is done\n- The halo visibly shrinks within a minute of play.\n- The cave outside the halo stays dark.\n",
+    "question": {
+      "id": "pace",
+      "text": "How fast does the oil burn?",
+      "context": "A slow burn lets you wander and makes the game calm. A fast burn makes every step count and the game short. Fireflies, in the next card, will refill it.",
+      "recommend": "fast",
+      "why": "Fast: every step counts, and the fireflies of the next card give a reason to move.",
+      "options": [
+        [
+          "slow",
+          "Slow, about two minutes"
+        ],
+        [
+          "fast",
+          "Fast, about forty seconds"
+        ]
+      ]
+    },
+    "answer": "fast",
+    "build": [
+      "Flint draws the cave through a mask: dark everywhere, light in the halo.",
+      "The oil is a number that goes down with time; the halo's radius follows it.",
+      "Moss tunes the edge of the halo so it is soft, not a hard circle."
+    ],
+    "shots": [
+      [
+        "halo-1.png",
+        "halo",
+        "The halo around the lantern, soft at its edge"
+      ]
+    ],
+    "pr_title": "Shrink the halo as the oil burns",
+    "landing": "Pull request ready: merge?",
+    "commit": "633f5f8"
+  },
+  {
+    "slug": "fireflies",
+    "end": "validation",
+    "title": "Fireflies refill the lantern, and count as the score",
+    "brief": "Fireflies drift in the cave; catching one refills a part of the oil and adds a point.",
+    "framing": "# Fireflies refill the lantern, and count as the score\n\n## Problem\nThe halo only shrinks: there is nothing to do but lose, and nothing to count.\n\n## Proposed change\nFireflies drift in the cave. Catching one gives back a part of the oil and one point. The score shows on screen.\n\n## What will show it is done\n- A caught firefly raises the score and the halo.\n- Fireflies keep appearing while there is oil.\n",
+    "question": {
+      "id": "refill",
+      "text": "How much oil does a firefly give back?",
+      "context": "A third of the oil makes every firefly a relief and the game forgiving. A sixth keeps the tension and asks the player to chain catches. Either can be tuned later without touching the rest.",
+      "recommend": "sixth",
+      "why": "A sixth keeps the halo shrinking in the long run, so the game ends.",
+      "options": [
+        [
+          "third",
+          "A third of the oil"
+        ],
+        [
+          "sixth",
+          "A sixth of the oil"
+        ]
+      ]
+    },
+    "answer": "sixth",
+    "build": [
+      "Flint adds drifting fireflies, each with its own small light.",
+      "Catching one adds a point and a sixth of the oil, and the halo grows back.",
+      "Moss gives each firefly a soft pulse and a little chime."
+    ],
+    "shots": [
+      [
+        "fireflies-1.png",
+        "fireflies",
+        "Fireflies in the dark, the score at the top"
+      ]
+    ],
+    "pr_title": "Fireflies refill the lantern, and count as the score",
+    "landing": "Pull request ready: merge?",
+    "commit": "b1ecdde"
+  },
+  {
+    "slug": "deeper",
+    "end": "framing",
+    "title": "A passage to deeper caves",
+    "brief": "Once enough fireflies are caught, a passage opens to a deeper cave where the oil burns faster.",
+    "framing": "# A passage to deeper caves\n\n## Problem\nThe game is the same cave until the light goes out: a good run has nothing to reach.\n\n## Proposed change\nOnce enough fireflies are caught, a blue passage opens. Taking it leads to a deeper cave, where the oil burns faster. The depth reached is shown at the end.\n\n## What will show it is done\n- The passage opens at the chosen number of fireflies.\n- Each depth burns faster than the one above.\n",
+    "question": {
+      "id": "opens",
+      "text": "How many fireflies open the passage?",
+      "context": "Six opens it within a minute and makes depth the point of the game. Ten asks for a real run and makes the first cave a place to stay in. Both can be changed without redrawing anything.",
+      "recommend": "six",
+      "why": "Six lets a visitor see the deeper cave in the first minutes of play.",
+      "options": [
+        [
+          "six",
+          "Six fireflies"
+        ],
+        [
+          "ten",
+          "Ten fireflies"
+        ]
+      ]
+    },
+    "answer": "six",
+    "build": [
+      "Flint adds the passage and the deeper cave, with a faster burn.",
+      "Moss draws the passage in blue so it reads in the dark."
+    ],
+    "shots": [
+      [
+        "deeper-1.png",
+        "deeper",
+        "The blue passage, open"
+      ]
+    ],
+    "pr_title": "A passage to deeper caves",
+    "landing": "Pull request ready: merge?",
+    "commit": "9e76216"
+  }
+]

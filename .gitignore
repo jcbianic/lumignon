@@ -1,0 +1,14 @@
+# This machine's own: its settings and its Claude Code login (one account per instance, ADR 0020).
+.env.local
+/.claude-instance/
+/.vibe-instance/
+
+# This machine's demo state and what the seed writes here (./lumignon reset puts it all back).
+/.runtime/
+/.venv/
+/agents/
+/boards/
+/cast.toml
+/demo/.ids.json
+__pycache__/
+/personas/

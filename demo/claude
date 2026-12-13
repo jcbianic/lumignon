@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""The replayed agents of Lumignon: a stand-in for the `claude` executable that Debussy launches for each agent run.
+
+Nothing here calls a model, needs an account or bills anything. It reads the prompt Debussy gives a run, looks at the card the run is for,
+and plays the next step of that card's script (demo/content/): it writes to the card with the same `debussy` commands a real agent uses
+(progress, artifacts, questions, state) and prints the stream a real run would. Everything is written for this demo.
+
+`./lumignon play` points DEBUSSY_CLAUDE at this file. `./lumignon own` does not.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+
+
+def emit(event):
+    print(json.dumps(event), flush=True)
+
+
+if sys.argv[1:2] == ["auth"]:  # `claude auth status`: the account Debussy shows; here, the replay is the account
+    verb = sys.argv[2] if len(sys.argv) > 2 else "status"
+    if verb == "status":
+        print(json.dumps({"loggedIn": True, "authMethod": "replay", "apiProvider": "replay", "subscriptionType": "none"}))
+    sys.exit(0)
+
+prompt = sys.stdin.read()
+log = ROOT / ".runtime" / "replay.log"
+
+
+def note(text):
+    try:
+        with log.open("a") as f:
+            f.write(text + "\n")
+    except OSError:
+        pass
+
+
+def debussy(*args, check=False):
+    done = subprocess.run(["debussy", *args], capture_output=True, text=True)
+    note("$ debussy " + " ".join(args)[:200] + f" -> {done.returncode} {done.stdout.strip()[:200]} {done.stderr.strip()[:200]}")
+    return done
+
+
+def say(text):
+    emit({"type": "assistant", "message": {"usage": {"input_tokens": 0, "output_tokens": 0}, "content": [{"type": "text", "text": text}]}})
+
+
+emit({"type": "system", "subtype": "init", "cwd": os.getcwd(), "model": "replay", "permissionMode": "bypassPermissions",
+      "tools": ["Read", "Edit", "Write", "Bash", "Skill", "Task", "ToolSearch", "WebFetch", "WebSearch"], "mcp_servers": []})
+
+import replay  # noqa: E402  (demo/replay.py: the steps)
+
+try:
+    replay.play(prompt, debussy, say, HERE)
+except Exception as err:  # a replay that fails says so in the run, and ends it as failed
+    note(f"replay failed: {err!r}")
+    emit({"type": "result", "total_cost_usd": 0, "num_turns": 1, "is_error": True, "result": f"replay failed: {err}", "modelUsage": {}})
+    sys.exit(1)
+
+emit({"type": "result", "total_cost_usd": 0, "num_turns": 1, "is_error": False, "result": "replayed", "modelUsage": {}})
